@@ -1,4 +1,4 @@
-import type { FieldErrors, Health, LoginResult, Me } from "@scaffold/shared";
+import type { FieldErrors, Health, LoginResult, Me, PublicStatus, RequestInput } from "@scaffold/shared";
 
 /** A failed API call. `errors` is set for 422 validation responses. */
 export class ApiError extends Error {
@@ -29,7 +29,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   const text = await res.text();
   const data = text ? JSON.parse(text) : undefined;
   if (!res.ok) {
-    throw new ApiError(res.status, data?.error ?? `Request failed (${res.status})`, data?.errors);
+    throw new ApiError(res.status, data?.error ?? data?.message ?? `Request failed (${res.status})`, data?.errors);
   }
   return data as T;
 }
@@ -43,4 +43,8 @@ export const api = {
   me: () => call<Me>("GET", "/api/auth/me"),
   changePassword: (currentPassword: string, newPassword: string) =>
     call<void>("POST", "/api/auth/change-password", { currentPassword, newPassword }),
+  submitRequest: (input: RequestInput & { website: string }) =>
+    call<{ reference: string }>("POST", "/api/requests", input),
+  lookupStatus: (reference: string, email: string) =>
+    call<PublicStatus>("POST", "/api/status", { reference, email }),
 };

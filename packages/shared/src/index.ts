@@ -59,6 +59,19 @@ export const requestInputSchema = z.object({
 });
 export type RequestInput = z.infer<typeof requestInputSchema>;
 
+export const statusLookupSchema = z.object({
+  reference: z.string({ required_error: "Reference is required" }).trim().min(1, "Reference is required").max(40),
+  email: emailSchema,
+});
+
+export interface PublicStatus {
+  subject: string;
+  status: RequestStatus;
+  createdAt: string;
+  updatedAt: string;
+  response?: string;
+}
+
 export const responseSchema = z.object({
   response: z.string({ required_error: "Response is required" }).max(5000, "Response must be at most 5000 characters"),
 });

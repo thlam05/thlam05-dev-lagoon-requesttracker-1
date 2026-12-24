@@ -10,10 +10,10 @@ import {
   OfficersPage,
   RequestDetailPage,
   RequestsPage,
-  StatusPage,
-  SubmitPage,
-  SubmittedPage,
 } from "./pages/stubs";
+import StatusPage from "./pages/status/StatusPage";
+import SubmitPage from "./pages/submit/SubmitPage";
+import SubmittedPage from "./pages/submitted/SubmittedPage";
 
 // Example pages (src/examples) exist only in development: in a production build
 // `import.meta.env.DEV` is false, so this import is removed from the bundle.

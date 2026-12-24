@@ -1,6 +1,6 @@
 import { db } from "@scaffold/db";
-import { auditLog, sessions, users } from "@scaffold/db/schema";
-import { eq } from "drizzle-orm";
+import { auditLog, refCounters, requestHistory, requests, sessions, users } from "@scaffold/db/schema";
+import { eq, sql } from "drizzle-orm";
 import type { Store } from "./store";
 
 export function createPgStore(): Store {
@@ -31,6 +31,24 @@ export function createPgStore(): Store {
     },
     async addAudit(entry) {
       await db.insert(auditLog).values(entry);
+    },
+    async createRequest(input, year) {
+      return db.transaction(async (tx) => {
+        // The upsert takes a row lock, so concurrent submissions get distinct, increasing numbers.
+        const [counter] = await tx
+          .insert(refCounters)
+          .values({ year, last: 1 })
+          .onConflictDoUpdate({ target: refCounters.year, set: { last: sql`${refCounters.last} + 1` } })
+          .returning({ last: refCounters.last });
+        const reference = `IR-${year}-${String(counter!.last).padStart(5, "0")}`;
+        const [row] = await tx.insert(requests).values({ ...input, reference, status: "new" }).returning({ id: requests.id });
+        await tx.insert(requestHistory).values({ requestId: row!.id, fromStatus: null, toStatus: "new" });
+        return { reference };
+      });
+    },
+    async findRequestByReference(reference) {
+      const [row] = await db.select().from(requests).where(eq(requests.reference, reference)).limit(1);
+      return row;
     },
   };
 }
