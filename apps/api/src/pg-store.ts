@@ -1,7 +1,10 @@
 import { db } from "@scaffold/db";
 import { auditLog, refCounters, requestHistory, requests, sessions, users } from "@scaffold/db/schema";
-import { eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, ilike, or, sql } from "drizzle-orm";
 import type { Store } from "./store";
+
+/** Escapes LIKE wildcards so a search for "50%" matches the literal text. */
+export const escapeLike = (value: string) => value.replace(/[\\%_]/g, "\\$&");
 
 export function createPgStore(): Store {
   return {
@@ -32,6 +35,27 @@ export function createPgStore(): Store {
     async addAudit(entry) {
       await db.insert(auditLog).values(entry);
     },
+    async listRequests({ q, status, page, pageSize }) {
+      const pattern = `%${escapeLike(q)}%`;
+      const search = q
+        ? or(
+            ilike(requests.reference, pattern),
+            ilike(requests.name, pattern),
+            ilike(requests.email, pattern),
+            ilike(requests.subject, pattern),
+          )
+        : undefined;
+      const where = and(search, status ? eq(requests.status, status) : undefined);
+      const [{ total } = { total: 0 }] = await db.select({ total: count() }).from(requests).where(where);
+      const items = await db
+        .select()
+        .from(requests)
+        .where(where)
+        .orderBy(desc(requests.createdAt), desc(requests.id))
+        .limit(pageSize)
+        .offset((page - 1) * pageSize);
+      return { items, total };
+    },
     async createRequest(input, year) {
       return db.transaction(async (tx) => {
         // The upsert takes a row lock, so concurrent submissions get distinct, increasing numbers.
@@ -49,6 +73,30 @@ export function createPgStore(): Store {
     async findRequestByReference(reference) {
       const [row] = await db.select().from(requests).where(eq(requests.reference, reference)).limit(1);
       return row;
+    },
+    async listHistory(requestId) {
+      return db
+        .select({
+          fromStatus: requestHistory.fromStatus,
+          toStatus: requestHistory.toStatus,
+          officerId: requestHistory.officerId,
+          officerName: users.name,
+          at: requestHistory.at,
+        })
+        .from(requestHistory)
+        .leftJoin(users, eq(users.id, requestHistory.officerId))
+        .where(eq(requestHistory.requestId, requestId))
+        .orderBy(desc(requestHistory.at), desc(requestHistory.id));
+    },
+    async applyTransition({ requestId, patch, history, audits }) {
+      await db.transaction(async (tx) => {
+        await tx
+          .update(requests)
+          .set({ ...patch, updatedAt: new Date() })
+          .where(eq(requests.id, requestId));
+        await tx.insert(requestHistory).values({ requestId, ...history });
+        await tx.insert(auditLog).values(audits);
+      });
     },
   };
 }

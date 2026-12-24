@@ -1,4 +1,48 @@
-import type { FieldErrors, Health, LoginResult, Me, PublicStatus, RequestInput } from "@scaffold/shared";
+import type {
+  ClosingReason,
+  FieldErrors,
+  Health,
+  LoginResult,
+  Me,
+  PublicStatus,
+  RequestInput,
+  RequestStatus,
+} from "@scaffold/shared";
+
+export interface StaffRequest {
+  id: number;
+  reference: string;
+  name: string;
+  email: string;
+  subject: string;
+  description: string;
+  status: RequestStatus;
+  response: string | null;
+  responseVisible: boolean;
+  closingReason: ClosingReason | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface HistoryItem {
+  fromStatus: RequestStatus | null;
+  toStatus: RequestStatus;
+  officerName: string | null;
+  at: string;
+}
+
+export interface RequestPage {
+  items: StaffRequest[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface TransitionBody {
+  to: RequestStatus;
+  response?: string;
+  closingReason?: ClosingReason;
+}
 
 /** A failed API call. `errors` is set for 422 validation responses. */
 export class ApiError extends Error {
@@ -43,6 +87,17 @@ export const api = {
   me: () => call<Me>("GET", "/api/auth/me"),
   changePassword: (currentPassword: string, newPassword: string) =>
     call<void>("POST", "/api/auth/change-password", { currentPassword, newPassword }),
+  listRequests: (q: string, status: string, page: number) => {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (status) params.set("status", status);
+    params.set("page", String(page));
+    return call<RequestPage>("GET", `/api/staff/requests?${params}`);
+  },
+  getRequest: (reference: string) =>
+    call<{ request: StaffRequest; history: HistoryItem[] }>("GET", `/api/staff/requests/${encodeURIComponent(reference)}`),
+  transition: (reference: string, body: TransitionBody) =>
+    call<{ request: StaffRequest }>("POST", `/api/staff/requests/${encodeURIComponent(reference)}/transition`, body),
   submitRequest: (input: RequestInput & { website: string }) =>
     call<{ reference: string }>("POST", "/api/requests", input),
   lookupStatus: (reference: string, email: string) =>

@@ -56,9 +56,31 @@ describe("guards", () => {
   });
 
   it("renders a request page for staff", async () => {
-    mockApi({ "GET /api/auth/me": { body: officer } });
+    mockApi({
+      "GET /api/auth/me": { body: officer },
+      "GET /api/staff/requests/IR-2026-00001": {
+        body: {
+          request: {
+            id: 1,
+            reference: "IR-2026-00001",
+            name: "Rita Requester",
+            email: "rita@example.com",
+            subject: "Road repair records",
+            description: "Please send the records.",
+            status: "new",
+            response: null,
+            responseVisible: false,
+            closingReason: null,
+            createdAt: "2026-01-01T10:00:00Z",
+            updatedAt: "2026-01-01T10:00:00Z",
+          },
+          history: [],
+        },
+      },
+    });
     visit("/requests/IR-2026-00001");
-    expect(await screen.findByRole("heading", { name: "Request" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "IR-2026-00001" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Start work" })).toBeInTheDocument();
   });
 
   it("tells an officer they have no access to /dashboard and /officers", async () => {

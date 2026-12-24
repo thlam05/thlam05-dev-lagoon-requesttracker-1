@@ -5,11 +5,11 @@ import { RequireRole } from "@/auth/RequireRole";
 import { AppLayout } from "@/components/layout/app-layout";
 import { LoadingState } from "@/components/layout/states";
 import LoginPage from "./pages/LoginPage";
+import RequestDetailPage from "./pages/requests/RequestDetailPage";
+import RequestsPage from "./pages/requests/RequestsPage";
 import {
   DashboardPage,
   OfficersPage,
-  RequestDetailPage,
-  RequestsPage,
 } from "./pages/stubs";
 import StatusPage from "./pages/status/StatusPage";
 import SubmitPage from "./pages/submit/SubmitPage";

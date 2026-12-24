@@ -10,6 +10,7 @@ import { loadSession } from "./middleware/auth";
 import { createPgStore } from "./pg-store";
 import { createPublicRouter } from "./routes/public";
 import { createAuthRouter } from "./routes/auth";
+import { createStaffRequestsRouter } from "./routes/staff-requests";
 import type { Store } from "./store";
 
 export function createApp(store: Store = createPgStore()) {
@@ -42,6 +43,7 @@ export function createApp(store: Store = createPgStore()) {
 
   app.use(loadSession(store));
   app.use("/api/auth", createAuthRouter(store));
+  app.use("/api/staff/requests", createStaffRequestsRouter(store));
   app.use("/api", createPublicRouter(store));
 
   // In production, serve the built web client from the same process.
