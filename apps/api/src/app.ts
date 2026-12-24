@@ -8,6 +8,7 @@ import helmet from "helmet";
 import pinoHttp from "pino-http";
 import { loadSession } from "./middleware/auth";
 import { createPgStore } from "./pg-store";
+import { createAdminRouter } from "./routes/admin";
 import { createPublicRouter } from "./routes/public";
 import { createAuthRouter } from "./routes/auth";
 import { createStaffRequestsRouter } from "./routes/staff-requests";
@@ -43,6 +44,7 @@ export function createApp(store: Store = createPgStore()) {
 
   app.use(loadSession(store));
   app.use("/api/auth", createAuthRouter(store));
+  app.use("/api/admin", createAdminRouter(store));
   app.use("/api/staff/requests", createStaffRequestsRouter(store));
   app.use("/api", createPublicRouter(store));
 

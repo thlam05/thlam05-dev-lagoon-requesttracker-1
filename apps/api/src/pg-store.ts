@@ -1,6 +1,6 @@
 import { db } from "@scaffold/db";
 import { auditLog, refCounters, requestHistory, requests, sessions, users } from "@scaffold/db/schema";
-import { and, count, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, or, sql } from "drizzle-orm";
 import type { Store } from "./store";
 
 /** Escapes LIKE wildcards so a search for "50%" matches the literal text. */
@@ -15,6 +15,17 @@ export function createPgStore(): Store {
     async findUserById(id) {
       const [row] = await db.select().from(users).where(eq(users.id, id)).limit(1);
       return row;
+    },
+    async listUsersByRole(role) {
+      return db.select().from(users).where(eq(users.role, role)).orderBy(asc(users.name), asc(users.id));
+    },
+    async createUser(row) {
+      const [created] = await db.insert(users).values(row).returning();
+      return created!;
+    },
+    async countRequestsByStatus() {
+      const rows = await db.select({ status: requests.status, n: count() }).from(requests).groupBy(requests.status);
+      return Object.fromEntries(rows.map((r) => [r.status, r.n]));
     },
     async updateUser(id, patch) {
       await db.update(users).set(patch).where(eq(users.id, id));

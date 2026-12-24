@@ -110,6 +110,41 @@ export const meSchema = z.object({
 });
 export type Me = z.infer<typeof meSchema>;
 
+export const officerInputSchema = z.object({
+  name: z
+    .string({ required_error: "Name is required" })
+    .trim()
+    .min(2, "Name must be at least 2 characters")
+    .max(100, "Name must be at most 100 characters"),
+  email: emailSchema,
+});
+export type OfficerInput = z.infer<typeof officerInputSchema>;
+
+export const officerPatchSchema = officerInputSchema.partial();
+
+export interface Officer {
+  id: number;
+  name: string;
+  email: string;
+  active: boolean;
+  mustChangePassword: boolean;
+  createdAt: string;
+}
+
+/** Create and reset-password answers: the temporary password is shown once and never stored in clear. */
+export interface OfficerWithPassword {
+  officer: Officer;
+  temporaryPassword: string;
+}
+
+export interface DashboardCounts {
+  new: number;
+  in_progress: number;
+  answered: number;
+  closed: number;
+  total: number;
+}
+
 /** Validation errors are always returned as 422 {"errors":{"field":"message"}}. */
 export type FieldErrors = Record<string, string>;
 

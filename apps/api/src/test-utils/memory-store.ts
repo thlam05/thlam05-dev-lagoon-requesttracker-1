@@ -64,6 +64,19 @@ export function createMemoryStore(initial: UserRow[] = [], initialRequests: Requ
     async findUserById(id) {
       return users.find((u) => u.id === id);
     },
+    async listUsersByRole(role) {
+      return users.filter((u) => u.role === role);
+    },
+    async createUser(row) {
+      const created = await makeUser({ ...row, id: Math.max(0, ...users.map((u) => u.id)) + 1 });
+      users.push(created);
+      return created;
+    },
+    async countRequestsByStatus() {
+      const out: Record<string, number> = {};
+      for (const r of requests) out[r.status] = (out[r.status] ?? 0) + 1;
+      return out;
+    },
     async updateUser(id, patch) {
       const user = users.find((u) => u.id === id);
       if (user) Object.assign(user, patch);

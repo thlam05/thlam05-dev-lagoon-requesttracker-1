@@ -1,9 +1,13 @@
 import type {
   ClosingReason,
+  DashboardCounts,
   FieldErrors,
   Health,
   LoginResult,
   Me,
+  Officer,
+  OfficerInput,
+  OfficerWithPassword,
   PublicStatus,
   RequestInput,
   RequestStatus,
@@ -87,6 +91,12 @@ export const api = {
   me: () => call<Me>("GET", "/api/auth/me"),
   changePassword: (currentPassword: string, newPassword: string) =>
     call<void>("POST", "/api/auth/change-password", { currentPassword, newPassword }),
+  dashboard: () => call<DashboardCounts>("GET", "/api/admin/dashboard"),
+  officers: () => call<Officer[]>("GET", "/api/admin/officers"),
+  createOfficer: (input: OfficerInput) => call<OfficerWithPassword>("POST", "/api/admin/officers", input),
+  updateOfficer: (id: number, input: Partial<OfficerInput>) => call<Officer>("PATCH", `/api/admin/officers/${id}`, input),
+  resetOfficerPassword: (id: number) => call<OfficerWithPassword>("POST", `/api/admin/officers/${id}/reset-password`),
+  deactivateOfficer: (id: number) => call<Officer>("POST", `/api/admin/officers/${id}/deactivate`),
   listRequests: (q: string, status: string, page: number) => {
     const params = new URLSearchParams();
     if (q) params.set("q", q);

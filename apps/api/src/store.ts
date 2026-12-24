@@ -4,7 +4,9 @@ import type { AuditAction, RequestStatus } from "@scaffold/shared";
 export type UserRow = typeof users.$inferSelect;
 export type RequestRow = typeof requests.$inferSelect;
 export type NewRequest = Pick<RequestRow, "name" | "email" | "subject" | "description">;
-export type UserPatch = Partial<Omit<UserRow, "id" | "email" | "createdAt">>;
+export type UserPatch = Partial<Omit<UserRow, "id" | "createdAt">>;
+
+export type NewUser = Pick<UserRow, "name" | "email" | "passwordHash" | "role" | "mustChangePassword">;
 
 export type RequestPatch = Partial<Pick<RequestRow, "status" | "response" | "responseVisible" | "closingReason">>;
 
@@ -47,6 +49,9 @@ export interface AuditEntry {
 export interface Store {
   findUserByEmail(email: string): Promise<UserRow | undefined>;
   findUserById(id: number): Promise<UserRow | undefined>;
+  listUsersByRole(role: UserRow["role"]): Promise<UserRow[]>;
+  createUser(row: NewUser): Promise<UserRow>;
+  countRequestsByStatus(): Promise<Partial<Record<RequestStatus, number>>>;
   updateUser(id: number, patch: UserPatch): Promise<void>;
   createSession(row: SessionRow): Promise<void>;
   getSession(sid: string): Promise<SessionRow | undefined>;
