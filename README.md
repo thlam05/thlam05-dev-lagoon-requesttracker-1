@@ -124,6 +124,25 @@ npm run test:e2e --workspace @scaffold/web   # Playwright (installs a browser on
 npm run format                     # Prettier
 ```
 
+## Test accounts and e2e
+
+The seed creates two accounts, both with the password given in the `PASSWORD_SEED`
+environment variable (never committed):
+
+- `officer@example.com` (officer)
+- `administrator@example.com` (administrator)
+
+```bash
+PASSWORD_SEED=<seed password> npm run test:e2e --workspace @scaffold/web
+```
+
+The Playwright specs in `apps/web/e2e` read that variable; they cover the request flow,
+role redirects and the 360px layout. They are not part of the coverage gate. Run the app
+first (`npm run dev`). Coverage comes from `npm run test` (Vitest).
+
+See [docs/USER_GUIDE.md](docs/USER_GUIDE.md) for how requesters, officers and
+administrators use the app.
+
 ## Claude Code skills
 
 `.claude/skills/` ships project skills that Claude Code loads automatically in this repo
