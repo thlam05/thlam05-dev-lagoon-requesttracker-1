@@ -44,6 +44,21 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/scaffold
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: scaffold
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -83,9 +98,22 @@ jobs:
         run: |
           set -o pipefail
           D="$RUNNER_TEMP/devfab"; mkdir -p "$D"; rc=0
-          timeout -k 10 420 npm test 2>&1 | tee "$D/unit.log" || rc=${PIPESTATUS[0]}
+          timeout -k 10 420 npm run test:ci 2>&1 | tee "$D/unit.log" || rc=${PIPESTATUS[0]}
           echo "$rc" > "$D/unit.rc"
           exit "$rc"
+
+      - name: Coverage artifact
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ github.run_attempt }}
+          path: |
+            coverage/coverage-merged.json
+            apps/api/coverage
+            apps/web/coverage
+          retention-days: 7
+          if-no-files-found: warn
 
       - name: Devfab report
         id: report

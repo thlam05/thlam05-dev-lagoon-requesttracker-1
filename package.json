@@ -28,6 +28,7 @@
     "codegen": "npm run codegen --workspace @scaffold/api-spec",
     "db:generate": "npm run generate --workspace @scaffold/db",
     "db:migrate": "npm run migrate --workspace @scaffold/db",
-    "db:push": "npm run push --workspace @scaffold/db"
+    "db:push": "npm run push --workspace @scaffold/db",
+    "test:ci": "bash scripts/ci-unit.sh"
   }
 }

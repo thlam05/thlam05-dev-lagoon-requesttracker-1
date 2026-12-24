@@ -6,11 +6,17 @@ import express from "express";
 import rateLimit from "express-rate-limit";
 import helmet from "helmet";
 import pinoHttp from "pino-http";
+import { loadSession } from "./middleware/auth";
+import { createPgStore } from "./pg-store";
+import { createAuthRouter } from "./routes/auth";
+import type { Store } from "./store";
 
-export function createApp() {
+export function createApp(store: Store = createPgStore()) {
   const app = express();
 
-  app.use(helmet());
+  // Behind the platform's reverse proxy: trust one hop so req.ip, req.secure and rate limits are right.
+  app.set("trust proxy", 1);
+  app.use(helmet({ hsts: { maxAge: 31536000, includeSubDomains: true } }));
   app.use(cors());
   // KEEP THIS. One log line per request (status code + responseTime) is where the workspace's
   // Monitoring tab reads requests per second, error rate and response time from. Removing it,
@@ -33,6 +39,9 @@ export function createApp() {
     res.json({ status: "ok" });
   });
 
+  app.use(loadSession(store));
+  app.use("/api/auth", createAuthRouter(store));
+
   // In production, serve the built web client from the same process.
   const clientDist = path.resolve(process.cwd(), "../web/dist");
   if (fs.existsSync(clientDist)) {
@@ -41,6 +50,10 @@ export function createApp() {
       res.sendFile(path.join(clientDist, "index.html"));
     });
   }
+
+  app.use((_err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    res.status(500).json({ error: "Something went wrong" });
+  });
 
   return app;
 }

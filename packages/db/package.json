@@ -6,7 +6,9 @@
   "main": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./schema": "./src/schema.ts"
+    "./schema": "./src/schema.ts",
+    "./seed": "./src/seed.ts",
+    "./password": "./src/password.ts"
   },
   "scripts": {
     "generate": "drizzle-kit generate",

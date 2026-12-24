@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-test("home page loads and reaches the API", async ({ page }) => {
+test("home page loads with the app name", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "Lagoon RequestTracker 1" })).toBeVisible();
-  await expect(page.getByTestId("api-status")).toHaveText("API: ok");
+  await expect(page.getByRole("link", { name: "Lagoon Request Tracker" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Submit an information request" })).toBeVisible();
 });
