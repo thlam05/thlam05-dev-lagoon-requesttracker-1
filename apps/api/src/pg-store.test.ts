@@ -1,10 +1,10 @@
 import { db } from "@scaffold/db";
-import { auditLog, sessions, users } from "@scaffold/db/schema";
+import { auditLog, refCounters, requestHistory, requests, sessions, users } from "@scaffold/db/schema";
 import { runSeed } from "@scaffold/db/seed";
 import { hashPassword } from "@scaffold/db/password";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createPgStore } from "./pg-store";
+import { createPgStore, escapeLike } from "./pg-store";
 
 // Needs a Postgres with the schema pushed (`npm run db:push`). Skips cleanly when there is no
 // DATABASE_URL or the database is unreachable or has no schema; the in-memory store covers the logic.
@@ -34,7 +34,19 @@ describe.skipIf(!(await schemaReady()))("pg store", () => {
     id = row?.id ?? (await store.findUserByEmail(email))!.id;
   });
 
+  const requesterEmail = "pg-store-requester@example.com";
+  const createdEmail = "pg-store-created@example.com";
+  const testYear = 1999;
+
   afterAll(async () => {
+    const mine = await db.select({ id: requests.id }).from(requests).where(eq(requests.email, requesterEmail));
+    const ids = mine.map((r) => r.id);
+    if (ids.length > 0) {
+      await db.delete(requestHistory).where(inArray(requestHistory.requestId, ids));
+      await db.delete(requests).where(inArray(requests.id, ids));
+    }
+    await db.delete(refCounters).where(eq(refCounters.year, testYear));
+    await db.delete(users).where(eq(users.email, createdEmail));
     await db.delete(sessions).where(eq(sessions.userId, id));
     await db.delete(auditLog).where(eq(auditLog.accountId, id));
     await db.delete(users).where(eq(users.id, id));
@@ -61,6 +73,63 @@ describe.skipIf(!(await schemaReady()))("pg store", () => {
     await store.addAudit({ action: "sign_in", accountId: id, target: `user:${id}` });
     const rows = await db.select().from(auditLog).where(eq(auditLog.accountId, id));
     expect(rows.map((r) => r.action)).toContain("sign_in");
+  });
+
+  it("escapes LIKE wildcards", () => {
+    expect(escapeLike("50%_a\\b")).toBe("50\\%\\_a\\\\b");
+  });
+
+  it("creates and lists users by role and counts requests by status", async () => {
+    const created = await store.createUser({
+      name: "Pg Created",
+      email: createdEmail,
+      passwordHash: "x",
+      role: "officer",
+      mustChangePassword: true,
+    });
+    expect(created.mustChangePassword).toBe(true);
+    const officers = await store.listUsersByRole("officer");
+    expect(officers.map((u) => u.email)).toContain(createdEmail);
+    expect(typeof (await store.countRequestsByStatus())).toBe("object");
+  });
+
+  it("creates requests with increasing references, history, search and transitions", async () => {
+    const input = { name: "Pg Requester", email: requesterEmail, subject: "Pg 50% subject", description: "Pg description" };
+    const first = await store.createRequest(input, testYear);
+    const second = await store.createRequest({ ...input, subject: "Pg other subject" }, testYear);
+    expect(first.reference).toBe("IR-1999-00001");
+    expect(second.reference).toBe("IR-1999-00002");
+
+    const row = await store.findRequestByReference(first.reference);
+    expect(row?.status).toBe("new");
+    expect(await store.findRequestByReference("IR-1999-99999")).toBeUndefined();
+
+    const initial = await store.listHistory(row!.id);
+    expect(initial).toHaveLength(1);
+    expect(initial[0]).toMatchObject({ fromStatus: null, toStatus: "new", officerId: null, officerName: null });
+
+    const byText = await store.listRequests({ q: "50%", page: 1, pageSize: 10 });
+    expect(byText.items.map((r) => r.reference)).toContain(first.reference);
+    expect(byText.items.map((r) => r.reference)).not.toContain(second.reference);
+
+    const paged = await store.listRequests({ q: requesterEmail, page: 2, pageSize: 1 });
+    expect(paged.total).toBe(2);
+    expect(paged.items).toHaveLength(1);
+
+    await store.applyTransition({
+      requestId: row!.id,
+      patch: { status: "in_progress" },
+      history: { fromStatus: "new", toStatus: "in_progress", officerId: id },
+      audits: [{ action: "sign_in", accountId: id, target: `request:${first.reference}` }],
+    });
+    expect((await store.findRequestByReference(first.reference))?.status).toBe("in_progress");
+    const history = await store.listHistory(row!.id);
+    expect(history[0]).toMatchObject({ toStatus: "in_progress", officerId: id, officerName: "Pg Test" });
+
+    const filtered = await store.listRequests({ q: requesterEmail, status: "in_progress", page: 1, pageSize: 10 });
+    expect(filtered.items.map((r) => r.reference)).toEqual([first.reference]);
+    const closed = await store.listRequests({ q: "", status: "closed", page: 1, pageSize: 10 });
+    expect(closed.items.every((r) => r.status === "closed")).toBe(true);
   });
 
   it("seeds accounts idempotently and skips without a password", async () => {

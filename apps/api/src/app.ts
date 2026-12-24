@@ -25,7 +25,22 @@ export function createApp(store: Store = createPgStore()) {
   // Monitoring tab reads requests per second, error rate and response time from. Removing it,
   // or turning it off in production, empties those charts. Don't log bodies, cookies or
   // Authorization headers.
-  app.use(pinoHttp());
+  app.use(
+    pinoHttp({
+      // Whitelist the fields that are logged: the default serializers would add every request
+      // header (cookie, authorization) and the full url including the query string.
+      serializers: {
+        req: (req: { id?: unknown; method?: string; url?: string }) => ({
+          id: req.id,
+          method: req.method,
+          url: (req.url ?? "").split("?")[0],
+        }),
+        res: (res: { statusCode?: number }) => ({ statusCode: res.statusCode }),
+      },
+      customSuccessObject: (_req, res, val) => ({ status: res.statusCode, durationMs: Math.round(val.responseTime) }),
+      customErrorObject: (_req, res, _err, val) => ({ status: res.statusCode, durationMs: Math.round(val.responseTime) }),
+    }),
+  );
   app.use(express.json());
   app.use(cookieParser());
   app.use(

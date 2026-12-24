@@ -8,7 +8,7 @@ export default defineConfig({
       reporter: ["text-summary", "json-summary"],
       reportsDirectory: "coverage",
       include: ["src/**/*.ts"],
-      exclude: ["src/**/*.test.ts", "src/test-utils/**", "src/index.ts", "src/pg-store.ts"],
+      exclude: ["src/**/*.test.ts", "src/test-utils/**", "src/index.ts"],
       thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 },
     },
   },
