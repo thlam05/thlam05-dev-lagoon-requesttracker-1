@@ -13,7 +13,7 @@
   "scripts": {
     "generate": "drizzle-kit generate",
     "migrate": "drizzle-kit migrate",
-    "push": "node scripts/drop-legacy.mjs && drizzle-kit push --force --verbose",
+    "push": "tsx scripts/drop-legacy.ts && tsx scripts/check-drift.ts && drizzle-kit push --force --verbose",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
