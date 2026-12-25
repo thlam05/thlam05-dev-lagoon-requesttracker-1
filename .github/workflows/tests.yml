@@ -110,12 +110,17 @@ jobs:
         env:
           PASSWORD_SEED: ${{ github.run_id }}-e2e-seed-pw
           PORT: "5000"
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/e2e
           E2E_BASE_URL: http://localhost:5000
         run: |
           set -o pipefail
           D="$RUNNER_TEMP/devfab"; mkdir -p "$D"; rc=0
           (
             set -e
+            # The unit tests leave officer@example.com in the scaffold database with another
+            # password and the seed never overwrites an existing account, so e2e gets its own
+            # fresh database.
+            psql postgres://postgres:postgres@localhost:5432/scaffold -c 'CREATE DATABASE e2e'
             npm run db:push
             npm run build
             npx --workspace @scaffold/web playwright install --with-deps chromium
