@@ -63,6 +63,18 @@ describe("GET /api/staff/requests", () => {
     expect((await get("?page=x")).status).toBe(422);
   });
 
+  it("uses the first value of repeated query parameters", async () => {
+    const { get } = await setup();
+    const res = await get("?q=road&q=school&status=new&status=closed&page=1&page=9");
+    expect(res.status).toBe(200);
+    expect(res.body.items.map((r: { reference: string }) => r.reference)).toEqual(["IR-2026-00001"]);
+  });
+
+  it("treats an empty status as no filter", async () => {
+    const { get } = await setup();
+    expect((await get("?status=")).body.total).toBe(4);
+  });
+
   it("returns an empty page past the end", async () => {
     const { get } = await setup();
     expect((await get("?page=2")).body.items).toEqual([]);
@@ -137,6 +149,20 @@ describe("POST transition", () => {
     const { post } = await setup();
     const res = await post("IR-2026-00003", { to: "in_progress" });
     expect(res.body.request).toMatchObject({ status: "in_progress", responseVisible: false, response: "Done" });
+  });
+
+  it("records a closing reason when closing from answered too", async () => {
+    const { post } = await setup();
+    const res = await post("IR-2026-00003", { to: "closed", closingReason: "Duplicate" });
+    expect(res.body.request).toMatchObject({ status: "closed", closingReason: "Duplicate" });
+  });
+
+  it("ignores a non-string response when not answering", async () => {
+    const { post, store } = await setup();
+    const res = await post("IR-2026-00001", { to: "in_progress", response: 42 });
+    expect(res.status).toBe(200);
+    expect(res.body.request.response).toBeNull();
+    expect(store.audits.map((a) => a.action)).not.toContain("response_saved");
   });
 
   it("reopens a closed request and clears the reason", async () => {
