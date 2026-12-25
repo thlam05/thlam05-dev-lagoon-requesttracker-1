@@ -3,7 +3,7 @@
 # then merge the two summaries.
 set -euo pipefail
 if [ -n "${DATABASE_URL:-}" ]; then
-  npm run db:push -- --force
+  npm run db:push
 fi
 npm run coverage --workspaces --if-present
 node scripts/coverage-merge.mjs
