@@ -112,6 +112,8 @@ jobs:
             coverage/coverage-merged.json
             apps/api/coverage
             apps/web/coverage
+            apps/api/coverage/lcov.info
+            apps/web/coverage/lcov.info
           retention-days: 7
           if-no-files-found: warn
 
