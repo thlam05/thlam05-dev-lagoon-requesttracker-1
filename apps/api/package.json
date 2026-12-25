@@ -16,7 +16,7 @@
     "@scaffold/shared": "*",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
-    "drizzle-orm": "^0.44.0",
+    "drizzle-orm": "^0.45.2",
     "express": "^5.1.0",
     "express-rate-limit": "^7.4.0",
     "helmet": "^8.0.0",
