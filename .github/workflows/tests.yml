@@ -22,7 +22,7 @@
 #
 # Each command runs under an inner `timeout` so a hang is reported as a failed step instead
 # of a cancelled job. The inner limits (install 600 s, typecheck 360 s, unit tests 420 s,
-# 1380 s in all, plus 10 s of kill grace each) must stay well under the job's 30 minutes
+# 1380 s in all, plus 600 s for the e2e step, plus 10 s of kill grace each) must stay well under the job's 30 minutes
 # (1800 s), which leaves about 6 minutes for checkout, setup-node and the report. If you
 # raise an inner limit, raise timeout-minutes with it.
 name: Tests
@@ -43,7 +43,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/scaffold
     services:
@@ -102,6 +102,30 @@ jobs:
           echo "$rc" > "$D/unit.rc"
           exit "$rc"
 
+      - name: E2E tests
+        id: e2e
+        if: steps.install.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        env:
+          PASSWORD_SEED: ${{ github.run_id }}-e2e-seed-pw
+          PORT: "5000"
+          E2E_BASE_URL: http://localhost:5000
+        run: |
+          set -o pipefail
+          D="$RUNNER_TEMP/devfab"; mkdir -p "$D"; rc=0
+          (
+            set -e
+            npm run db:push
+            npm run build
+            npx --workspace @scaffold/web playwright install --with-deps chromium
+            npm run start > "$D/e2e-server.log" 2>&1 &
+            for _ in $(seq 1 60); do curl -fs http://localhost:5000/ > /dev/null && break; sleep 1; done
+            timeout -k 10 300 npm run test:e2e --workspace @scaffold/web
+          ) 2>&1 | tee "$D/e2e.log" || rc=${PIPESTATUS[0]}
+          echo "$rc" > "$D/e2e.rc"
+          exit "$rc"
+
       - name: Coverage artifact
         if: always()
         continue-on-error: true
@@ -149,6 +173,7 @@ jobs:
           add install Install setup
           add typecheck Typecheck
           add unit "Unit tests"
+          add e2e "E2E tests"
           jq -n --argjson steps "$steps" --argjson failed "$failed" --arg status "$status" \
             --arg repo "$GITHUB_REPOSITORY" --arg sha "$GITHUB_SHA" --arg ref "$GITHUB_REF" \
             --arg event "$GITHUB_EVENT_NAME" --argjson run_id "$GITHUB_RUN_ID" \
