@@ -16,11 +16,13 @@ is the default when nothing else does.
 
 | The product is... | Layout | File |
 |---|---|---|
+| An admin tool, internal app, CRM, back office, business software with many sections | Sidebar | `components/layout/sidebar-layout.tsx` |
 | A consumer app with 5 sections or fewer (bookings, habits, social, personal finance) | Top bar, tabs at the bottom on phones | `components/layout/top-nav-layout.tsx` |
+| Public pages: landing page, shop, blog, docs, portfolio, marketing site | Website: header, full-width sections, footer | `components/layout/site-layout.tsx` |
 | One focused task: sign in, sign up, onboarding, checkout, confirmation | Centred | `components/layout/centered-layout.tsx` |
 
-- Do not default to a sidebar and a dashboard. A home page is a dashboard only when the
-  user's first need is numbers at a glance.
+- Do not default to a sidebar and a dashboard. A sidebar is right only for the first row.
+  A home page is a dashboard only when the user's first need is numbers at a glance.
 - An app may use more than one layout for different areas (a public website + a signed-in
   app + centred sign-in), but each area uses exactly one, chosen once.
 - Navigation links for every layout come from `config/site.ts`. Add a page = add its
@@ -29,17 +31,31 @@ is the default when nothing else does.
   `currency`) in `config/site.ts`. "Scaffold" is a placeholder: it must never appear on a
   shipped page (header, footer, sign-in, browser title in `index.html`).
 - **Signed-in apps pass the user to the layout**, never into the page body:
-  `<TopNavLayout user={{ user: { name, email }, onSignOut: logout }}>` shows an avatar menu
-  in the top bar.
+  `<SidebarLayout user={{ user: { name, email }, onSignOut: logout }}>` puts the account
+  menu at the foot of the sidebar; `TopNavLayout` takes the same `user` and shows an avatar
+  menu in the top bar. `SiteLayout` takes `actions` (Sign in / the main call to action).
 
-## 2. Copy the closest existing page
+## 2. Copy the closest example page
 
-The scaffold's example pages have been removed. Copy the nearest page under `src/pages` (list:
-`requests/RequestsPage.tsx`, detail: `requests/RequestDetailPage.tsx`, form: `submit/SubmitPage.tsx`,
-sign in: `LoginPage.tsx`, numbers at a glance: `dashboard/DashboardPage.tsx`).
+Run `npm run dev` and open `/examples` (also linked from the start page). Every page is a
+pattern to copy, grouped by layout. They are left out of production builds.
+
+| You are building | Copy | Layout |
+|---|---|---|
+| A list of records (table) | `examples/ListExample.tsx` | Sidebar |
+| One record | `examples/DetailExample.tsx` | Sidebar |
+| Create / edit form | `examples/FormExample.tsx` | Any |
+| Settings | `examples/SettingsExample.tsx` | Any |
+| Numbers at a glance | `examples/DashboardExample.tsx` | Sidebar |
+| A personal list on a phone (cards, not a table) | `examples/BookingsExample.tsx` | Top bar |
+| Account / profile | `examples/ProfileExample.tsx` | Top bar |
+| Landing page | `examples/LandingExample.tsx` | Website |
+| Product or content grid | `examples/ShopExample.tsx` | Website |
+| Sign in / sign up | `examples/LoginExample.tsx` | Centred |
 
 Every page that loads data shows **loading, empty and error** states. Use
-`LoadingState`, `EmptyState`, `ErrorState` from `components/layout/states.tsx`.
+`LoadingState`, `EmptyState`, `ErrorState` from `components/layout/states.tsx`. See them
+live with `/examples/list?state=loading`, `?state=empty`, `?state=error`.
 
 Inside a layout, app pages start with `PageHeader` (title, one-line description, actions
 on the right), with at most one primary (filled) button. Website pages are built from
@@ -57,7 +73,7 @@ All of `components/ui/*` is installed (about 60 components). Import, never re-cr
 | Choice | `Select` (5+ options), `RadioGroup` (2 to 4), `Checkbox`, `Switch` (on/off setting), `Combobox` (searchable) |
 | Form layout | `Field`, `FieldLabel`, `FieldDescription`, `FieldError`, `FieldGroup`, `FieldSet` |
 | Tabular data | `Table` inside `Card className="py-0"`; numbers right-aligned with `tabular-nums` |
-| Status / tag | `Badge` (see `pages/requests/status-badge.tsx` for status colours) |
+| Status / tag | `Badge` (see `examples/status-badge.tsx` for status colours) |
 | Confirm a destructive action | `AlertDialog` |
 | Edit in place / side panel | `Dialog` (short), `Sheet` (long), `Drawer` (phone) |
 | Menus | `DropdownMenu` (row actions), `Command` (command palette) |
@@ -67,7 +83,7 @@ All of `components/ui/*` is installed (about 60 components). Import, never re-cr
 | Empty screen | `Empty` (via `EmptyState`) |
 | Icons | `lucide-react` only |
 | Dates, prices, numbers | `formatDate`, `formatDateTime`, `formatRelative`, `formatMoney`, `formatNumber` from `@/lib/format`. Never show a raw ISO date (`2024-03-12`) or a bare `0.00` |
-| Account menu | `user` prop of `TopNavLayout` (see §1) |
+| Account menu | `user` prop of `SidebarLayout` / `TopNavLayout` (see §1) |
 
 The kit is complete because installs are not available to agents: you cannot run
 `npx shadcn add` or `npm install`. If something is truly missing, compose it from these
