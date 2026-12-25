@@ -57,13 +57,12 @@ describe("POST /api/requests", () => {
     expect(store.requests).toHaveLength(0);
   });
 
-  it("limits to 5 per hour per IP", async () => {
-    const { app } = setup();
-    for (let i = 0; i < 5; i++) {
+  it("does not rate limit submissions from one IP", async () => {
+    const { app, store } = setup();
+    for (let i = 0; i < 12; i++) {
       expect((await request(app).post("/api/requests").send(valid)).status).toBe(201);
     }
-    const res = await request(app).post("/api/requests").send(valid);
-    expect(res.status).toBe(429);
+    expect(store.requests).toHaveLength(12);
   });
 });
 

@@ -49,7 +49,7 @@ export function createApp(store: Store = createPgStore()) {
       limit: 300,
       standardHeaders: "draft-7",
       legacyHeaders: false,
-      skip: (req) => req.path === "/api/health",
+      skip: (req) => req.path === "/api/health" || (req.method === "POST" && req.path === "/api/requests"),
     }),
   );
 

@@ -1,23 +1,13 @@
 import { requestInputSchema, statusLookupSchema, toFieldErrors } from "@scaffold/shared";
 import { Router } from "express";
-import rateLimit from "express-rate-limit";
 import type { Store } from "../store";
 
-export const SUBMIT_LIMIT_PER_HOUR = 5;
 export const NOT_FOUND_MESSAGE = "We found no request with these details.";
 
 export function createPublicRouter(store: Store) {
   const router = Router();
 
-  const submitLimit = rateLimit({
-    windowMs: 60 * 60 * 1000,
-    limit: SUBMIT_LIMIT_PER_HOUR,
-    standardHeaders: "draft-7",
-    legacyHeaders: false,
-    message: { error: "Too many requests. Try again later." },
-  });
-
-  router.post("/requests", submitLimit, async (req, res) => {
+  router.post("/requests", async (req, res) => {
     const body = (req.body ?? {}) as Record<string, unknown>;
     // Honeypot: a bot fills the hidden field. Answer like a success so it learns nothing, and store nothing.
     if (typeof body.website === "string" && body.website.trim() !== "") {
